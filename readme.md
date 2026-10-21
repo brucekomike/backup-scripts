@@ -1,13 +1,38 @@
 # backup scripts
 bash scripts to automate backup process
 
-## variants
-### lnmp-full.sh
-traditional backup folder backup methed.
-- rsync all directory from config file.
+## usage
+```
+./lnmp-full.sh [-s|--silent] <target>
+```
 
-### om-ct.sh
-used with my om-ct repo
+### flags
+- `-s`, `--silent`: run unattended — skip opening the config file in nano and
+  assume "Y" for all prompts. Fails fast if no config file/group exists for the host.
+
+A config file can contain regular directories (one per line) plus special
+flags:
+- `%mariadb`: run the mariadb dump steps for that host. Always asks for
+  manual confirmation, even in silent mode (because the password must be
+  typed in manually).
+- `%om-ct`: run the om-ct backup steps (back up and download ct configs
+  and volumes) for that host.
+
+## config group
+instead of a single `conf/<host>.conf` file, create a `conf/<host>/` folder
+containing multiple `*.conf` files. All of them are executed (in sorted order),
+effectively running the group of configs for the host.
+
+## backup destination
+- single file: `conf/web1.conf` → `zz-backup/backup-web1-YYYYMMDD/`
+- group: `conf/myhost/db1.conf` → `zz-backup/myhost/backup-db1-YYYYMMDD/`
+  each config group gets its own subfolder under `zz-backup/`.
+
+## ssh host name
+the ssh host is derived from the config file name (without the `.conf` suffix).
+- single file: `conf/web1.conf` → ssh host `web1`
+- group: `conf/myhost/db1.conf`, `conf/myhost/db2.conf` → ssh hosts `db1`, `db2`
+
 ## presets
 ```
 # gitlab

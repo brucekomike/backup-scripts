@@ -1,5 +1,12 @@
 # Shared-tree symlinks (see ../.nodes and ../.zz-backup). Bare names, no trailing slash:
 # git reports a symlink-to-directory as a FILE, so 'conf/' and 'zz-backup/' never match them.
-conf
+# `conf` is deliberately NOT ignored: the symlink itself is committed (mode 120000) so the
+# checkout declares where its fleet config lives. The directory's *contents* stay untracked.
+# zz-backup stays ignored because it is snapshot payload, never project content.
 zz-backup
+# Guard the failure mode: if the link is ever swapped for a real directory (fresh clone,
+# or a hand-made conf), its contents stay unversioned - fleet config holds host names.
+# This slash form never matches the committed symlink, which is why the bare-name rule
+# above is what keeps zz-backup out of the index.
+conf/
 **/.DS_Store

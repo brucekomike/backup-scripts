@@ -1,2 +1,5 @@
-zz-backup/
+# Shared-tree symlinks (see ../.nodes and ../zz-backup). Bare names, no trailing slash:
+# git reports a symlink-to-directory as a FILE, so 'conf/' and 'zz-backup/' never match them.
+conf
+zz-backup
 **/.DS_Store

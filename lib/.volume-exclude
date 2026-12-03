@@ -1,0 +1,22 @@
+# Volume-name globs that %volumes never archives, one per line. Same shape and
+# reason as lib/.rsync-exclude: the decision belongs with the tool, not with each
+# conf, so a host added later cannot silently re-include it.
+#
+# SITE-SPECIFIC exclusions do NOT belong in this file. Put them in
+# conf/.volume-exclude (the shared conf tree, untracked by this repo); the tool
+# reads both files and applies the union. This shipped file carries only generic
+# examples and the mechanism documentation.
+#
+# A skipped volume is still LISTED in <snapshot>/docker-volumes/volumes.txt as
+# "SKIP excluded-by-rule", so the snapshot records what was deliberately left out
+# instead of pretending it was never there.
+#
+# The pairing with the confs is machine-checked, BOTH directions: a conf states the
+# owner's intent with a `#HAND-ONLY <volume-name>` marker line, and
+# tests/volumes-handonly.sh fails if a marker has no rule in either exclude file,
+# or a rule has no marker. A plain-English "by hand only" paragraph alone drifts;
+# an exclusion nobody claims is data quietly leaving scope, so neither side is
+# allowed to exist without the other.
+#
+# Example (commented out — a real entry needs a #HAND-ONLY marker in a conf):
+# app_postgres_data

@@ -16,4 +16,9 @@ __pycache__/
 # Ignore virtual environments
 .venv*/
 
+# Ignore regenerable caches. The 2026-11-23 run logged 96 of its 136 permission
+# denials inside /opt/cmbc-gateway/.cache/pip alone — files a root sweep would
+# only ever capture as bulk that pip rebuilds in seconds.
+.cache/
+
 zz-backup/

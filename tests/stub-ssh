@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Fake ssh used by tests/volumes-filter.sh. It understands only the handful of
+# remote commands lnmp-full.sh and lib/20-ssh.sh actually issue, and answers them
+# from a local directory tree that stands in for the host's docker volume
+# mountpoints - so the archives, the manifest and the exit code all come from the
+# real scripts, and nothing on the fleet is involved.
+#
+# Knobs (all env, all optional):
+#   STUB_HOST_ROOT        dir holding one subdir per "volume"
+#   STUB_VOLUME_NAMES     space-separated volume names the host reports
+#   STUB_DOCKER_PLAIN_RC  exit status of `docker ps -q`      (default 0)
+#   STUB_DOCKER_SUDO_RC   exit status of `sudo -n docker ps -q` (default 0)
+#   STUB_LS_RC            exit status of `docker volume ls -q` (default 0)
+#   STUB_NO_MOUNTPOINT    space-separated names docker reports no Mountpoint for
+#   STUB_RSYNC_RC         exit status of the rsync availability probe (default 0)
+set -u
+
+host=""
+cmd=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -[a-zA-Z]*) shift ;;                       # -n / -C / -t / -o style flags
+    *) if [ -z "$host" ]; then host="$1"; else cmd="$cmd${cmd:+ }$1"; fi; shift ;;
+  esac
+done
+
+# the LAST single-quoted token of a command line
+last_quoted(){ printf '%s' "$1" | sed -E "s/.*'([^']*)'.*/\1/"; }
+
+case "$cmd" in
+  'command -v "rsync"'*)
+    exit "${STUB_RSYNC_RC:-0}"
+    ;;
+  'sudo -n true')
+    exit 0
+    ;;
+  'sudo -n docker ps -q')
+    exit "${STUB_DOCKER_SUDO_RC:-0}"
+    ;;
+  'docker ps -q')
+    exit "${STUB_DOCKER_PLAIN_RC:-0}"
+    ;;
+  *'volume ls -q'*)
+    [ "${STUB_LS_RC:-0}" -eq 0 ] || exit "$STUB_LS_RC"
+    for v in ${STUB_VOLUME_NAMES:-}; do
+      printf '%s\n' "$v"
+    done
+    exit 0
+    ;;
+  *'volume inspect -f'*)
+    name="$(last_quoted "$cmd")"
+    for skip in ${STUB_NO_MOUNTPOINT:-}; do
+      [ "$skip" = "$name" ] && { printf '<no value>\n'; exit 0; }
+    done
+    printf '%s\n' "${STUB_HOST_ROOT%/}/$name"
+    exit 0
+    ;;
+  *'tar -C'*)
+    path="$(last_quoted "$cmd")"
+    [ -d "$path" ] || { echo "stub-ssh: no such volume dir: $path" >&2; exit 2; }
+    tar -C "$path" -czf - .
+    exit $?
+    ;;
+esac
+
+# Anything else this host is asked to run is not modelled; fail loudly rather than
+# answer with a success the test never earned.
+echo "stub-ssh: unmodelled remote command on '$host': $cmd" >&2
+exit 1

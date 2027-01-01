@@ -19,4 +19,8 @@ __pycache__/
 # Ignore cache directories
 .cache/
 
+# Ignore remote IDE server binaries and extensions
+.vscode-server/
+.trae-cn-server/
+
 zz-backup/

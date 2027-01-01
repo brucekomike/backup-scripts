@@ -1,13 +1,16 @@
 # shared init: arg parsing, env checks, config resolution, interactive/silent helpers
 
-# parse [-s|--silent] from "$@"; sets SILENT, POSITIONAL_ARGS and mode flags; call at top of an entry script
+# parse [-s|--silent] [-n|--dry-run] [--full] from "$@"; sets SILENT, DRY_RUN, FULL, POSITIONAL_ARGS
 function parse-args(){
   SILENT=0
+  DRY_RUN=0
+  FULL=0
   POSITIONAL_ARGS=()
   while [ $# -gt 0 ]; do
     case "$1" in
-      -s) SILENT=1 ;;
-      --silent) SILENT=1 ;;
+      -s|--silent) SILENT=1 ;;
+      -n|--dry-run) DRY_RUN=1 ;;
+      --full) FULL=1 ;;
       *) POSITIONAL_ARGS+=("$1") ;;
     esac
     shift
@@ -91,21 +94,28 @@ function resolve-backup-dest(){
 #   conf/<target>.conf (single file) | conf/<target> (single file) | conf/<target>/ (group)
 # opens nano for a single new file in interactive mode
 function resolve-config(){
-  CONF_BASE="conf/$REMOTE_TARGET"
   CONF_FILES=()
-  if [[ -f "$CONF_BASE.conf" ]]; then
-    CONF_FILES=("$CONF_BASE.conf")
-  elif [[ -f "$CONF_BASE" ]]; then
-    CONF_FILES=("$CONF_BASE")
-  elif [[ -d "$CONF_BASE" ]]; then
+  if [ "${FULL:-0}" -eq 1 ]; then
+    CONF_BASE="conf"
     while IFS= read -r conf_file; do
       CONF_FILES+=("$conf_file")
-    done < <(find "$CONF_BASE" -type f -name '*.conf' | sort)
+    done < <(find -L "$CONF_BASE" -type f -name '*.conf' | sort)
+  else
+    CONF_BASE="conf/$REMOTE_TARGET"
+    if [[ -f "$CONF_BASE.conf" ]]; then
+      CONF_FILES=("$CONF_BASE.conf")
+    elif [[ -f "$CONF_BASE" ]]; then
+      CONF_FILES=("$CONF_BASE")
+    elif [[ -d "$CONF_BASE" ]]; then
+      while IFS= read -r conf_file; do
+        CONF_FILES+=("$conf_file")
+      done < <(find -L "$CONF_BASE" -type f -name '*.conf' | sort)
+    fi
   fi
 
   if [ ${#CONF_FILES[@]} -eq 0 ]; then
-    if [ "$SILENT" -eq 1 ]; then
-      echo "Error: no config file or group found for $REMOTE_TARGET." >&2
+    if [ "$SILENT" -eq 1 ] || [ "${DRY_RUN:-0}" -eq 1 ] || [ "${FULL:-0}" -eq 1 ]; then
+      echo "Error: no config file or group found for ${REMOTE_TARGET:-conf/}." >&2
       exit 1
     fi
     echo "# this is the configuration file for $REMOTE_TARGET" > "$CONF_BASE.conf"
@@ -119,8 +129,8 @@ function resolve-config(){
     CONF_FILES=("$CONF_BASE.conf")
   fi
 
-  if [ "$SILENT" -eq 1 ]; then
-    echo "Using config: ${CONF_FILES[*]}"
+  if [ "$SILENT" -eq 1 ] || [ "${DRY_RUN:-0}" -eq 1 ]; then
+    echo "Using config (${#CONF_FILES[@]}): ${CONF_FILES[*]}"
   elif [ ${#CONF_FILES[@]} -gt 1 ]; then
     echo "Config group: ${#CONF_FILES[@]} config files in $CONF_BASE/:"
     printf '  %s\n' "${CONF_FILES[@]}"

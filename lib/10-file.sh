@@ -16,6 +16,21 @@ function _rsync-exclude-args(){
   fi
 }
 
+# $0 <folder> [use_sudo:0|1] — print depth-1 sizes for dry-run inspection
+function du-remote(){
+  local folder="$1"
+  local use_sudo="${2:-0}"
+  local prefix=""
+  if [ "$use_sudo" -eq 1 ]; then
+    prefix="sudo -n "
+  fi
+  local qfolder
+  printf -v qfolder '%q' "$folder"
+  ssh -o BatchMode=yes -o ConnectTimeout=6 "$REMOTE_HOST" \
+    "if ${prefix}test -e $qfolder; then ${prefix}du -xh --max-depth=1 $qfolder 2>/dev/null | sort -hr; else echo '  (missing: $folder)'; fi" \
+    | sed 's/^/  /'
+}
+
 # $0 <folder>
 function cp-remote(){
   local folder="$1"

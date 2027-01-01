@@ -18,6 +18,7 @@ __pycache__/
 
 # Ignore cache directories
 .cache/
+.npm/
 
 # Ignore remote IDE server binaries and extensions
 .vscode-server/

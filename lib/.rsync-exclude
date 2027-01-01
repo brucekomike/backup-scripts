@@ -20,8 +20,4 @@ __pycache__/
 .cache/
 .npm/
 
-# Ignore remote IDE server binaries and extensions
-.vscode-server/
-.trae-cn-server/
-
 zz-backup/
